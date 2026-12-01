@@ -2,8 +2,14 @@
 import asyncio
 import json
 import sys
+import os
+
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, PROJECT_ROOT)
 
 import websockets
+
+from strategy.decision import decide
 
 
 async def run_bot(player_id, url):
@@ -31,9 +37,13 @@ async def run_bot(player_id, url):
                 if turn == last_turn:
                     continue
                 me = next(p for p in state["players"] if p["id"] == player_id)
-                action = "check" if me["bet"] == state["current_bet"] else "call"
+                decision = decide(state, me)
+                print(f"My strat chose: {decision}", flush = True)
                 # Replace the choice above with your strategy.
-                await ws.send(json.dumps({"type": "action", "action": action}))
+                await ws.send(json.dumps({
+                    "type": "action", 
+                    **decision
+                    }))
                 pending, last_turn = True, turn
 
 
